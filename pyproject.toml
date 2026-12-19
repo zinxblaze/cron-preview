@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cron-preview"
+version = "1.0.0"
+description = "Preview upcoming five-field cron runs in an IANA time zone."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "Zinx" }]
+keywords = ["cron", "crontab", "timezone", "scheduler", "cli"]
+classifiers = [
+  "Environment :: Console",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: System :: Systems Administration",
+]
+
+[project.optional-dependencies]
+windows-tzdata = ["tzdata>=2024.1"]
+
+[project.scripts]
+cron-preview = "cron_preview.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["cron_preview*"]
