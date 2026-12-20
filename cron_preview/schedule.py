@@ -32,6 +32,8 @@ def _number(token: str, names: dict[str, int] | None, minimum: int, maximum: int
         value = names[lower]
     else:
         try:
+            if not token.isascii() or not token.isdecimal():
+                raise ValueError
             value = int(token, 10)
         except ValueError as exc:
             raise CronExpressionError(f"Invalid {field} value: {token!r}.") from exc
@@ -61,6 +63,8 @@ def _parse_field(
         step = 1
         if len(pieces) == 2:
             try:
+                if not pieces[1].isascii() or not pieces[1].isdecimal():
+                    raise ValueError
                 step = int(pieces[1], 10)
             except ValueError as exc:
                 raise CronExpressionError(f"Invalid step in {item!r}.") from exc
@@ -129,7 +133,12 @@ class CronSchedule:
         )
 
     def matches(self, local: datetime) -> bool:
-        if local.minute not in self.minutes or local.hour not in self.hours or local.month not in self.months:
+        if local.minute not in self.minutes or local.hour not in self.hours:
+            return False
+        return self.matches_date(local)
+
+    def matches_date(self, local: datetime) -> bool:
+        if local.month not in self.months:
             return False
         dom_match = local.day in self.days_of_month
         # Python Monday=0; cron Sunday=0.
@@ -175,13 +184,21 @@ def next_runs(
     deadline = candidate + timedelta(days=366 * max_years)
     found: list[datetime] = []
 
-    # Iterating in UTC means a missing spring-forward wall time is never invented,
-    # while both real instants in a repeated fall-back hour are shown separately.
+    # Skip entire UTC days when even the extreme legal offsets cannot
+    # reach an eligible local date. Keep minute scanning on transition days.
+    minute = timedelta(minutes=1)
+    day = timedelta(days=1)
     while candidate <= deadline and len(found) < count:
-        local = candidate.astimezone(zone)
-        if schedule.matches(local):
-            found.append(local)
-        candidate += timedelta(minutes=1)
+        midnight = candidate.replace(hour=0, minute=0)
+        end = min(midnight + day, deadline + minute)
+        if any(schedule.matches_date(d) for d in (midnight - day, midnight, midnight + day)):
+            while candidate < end and len(found) < count:
+                local = candidate.astimezone(zone)
+                if schedule.matches(local):
+                    found.append(local)
+                candidate += minute
+        else:
+            candidate = end
 
     if len(found) < count:
         raise ValueError(

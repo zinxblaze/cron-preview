@@ -56,6 +56,16 @@ class CronPreviewTests(unittest.TestCase):
         ])
         self.assertEqual([run.fold for run in runs], [0, 1])
 
+    def test_leap_day_across_utc_date_line(self):
+        after = datetime(2025, 1, 1, tzinfo=timezone.utc)
+        runs = next_runs("0 0 29 2 *", "Pacific/Kiritimati", after, 1)
+        self.assertEqual(runs[0].isoformat(), "2028-02-29T00:00:00+14:00")
+
+    def test_python_numeric_syntax_is_rejected(self):
+        for token in ("+5", "1_0", "*/+2", "*/1_0"):
+            with self.assertRaises(CronExpressionError):
+                CronSchedule.parse(f"{token} * * * *")
+
     def test_requires_offset_aware_after_datetime(self):
         with self.assertRaisesRegex(ValueError, "explicit UTC offset"):
             next_runs("0 9 * * *", "UTC", datetime(2026, 1, 1), 1)

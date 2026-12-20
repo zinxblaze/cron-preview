@@ -76,3 +76,5 @@ Tests cover parsing, day-field semantics, weekday names, aliases, invalid expres
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+Sparse schedules skip UTC days when none of the adjacent local dates can match. Numeric fields and steps accept ASCII decimal digits only.
